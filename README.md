@@ -4,6 +4,8 @@
 
 **首次运行**　从 [4 题诊断与 8 题复测](docs/split-release.md) 开始。测试机只安装 test 包，完成后将答卷交给另一台机器上的 grader 包离线计分。完整包保留原题库和多臂统计流程，包含答案。
 
+**实验性原生模式（完整仓库）**　[DSH 原生提供方单题试跑 / Native DSH pilot](docs/native.md) 通过 headless 事件计量，不走 API 记账代理。先用 `python bench/native.py config.native.example.json --dry-run` 离线检查。它不复用桌面登录，不代表已支持订阅，不生成多臂统计结论；现有 API 流程不变。
+
 需要复现以前的挑战题时，完整包提供 [v6](docs/agent-v6.md)、[v5](docs/agent-v5.md)、[v4](docs/agent-v4.md)、[v3](docs/agent-challenge.md) 和 [agent-hard](docs/agent-hard.md)。用 `pilot-report` 可复核基准臂预跑的逐题表现与费用。
 
 | 要评测什么 | 入口 | 从哪里开始 |
