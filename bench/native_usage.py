@@ -108,7 +108,7 @@ def _pack(
     b, s = vals or {d: None for _, d in _BUCKETS}, srcs or {d: "missing" for _, d in _BUCKETS}
     inp, cr, cw, out, reas, tot = (b[d] for _, d in _BUCKETS)
     prompt = (inp + cr + cw) if (inp is not None and cr is not None and cw is not None) else None
-    turns, steps, tcalls, tress, terrs = counts
+    turns, steps, tcalls, tress, terrs = counts if status == 'ok' else (None,) * 5
     return {
         "status": status,
         "usage_complete": complete,
@@ -130,7 +130,7 @@ def _pack(
             "reasoning_ratio": _ratio(reas, out),
             "output_to_prompt_ratio": _ratio(out, prompt),
         },
-        "sources": {"events": "dsh_headless_ndjson", "usage": usage_src, **s, "status_reason": reason},
+        "sources": {"events": "DSH event-derived", "usage": usage_src, **s, "status_reason": reason},
     }
 
 
@@ -244,7 +244,7 @@ def summarize(events: list[dict], returncode: int, timed_out: bool = False) -> d
                 else:
                     in_step, cur_s, last_s = True, st, st
             elif ph == "step_end":
-                if not in_turn or not in_step or t != cur_t or st != cur_s:
+                if not in_turn or not in_step or t != cur_t or not _nint(st) or st != cur_s:
                     flag("invalid_ordering")
                 else:
                     in_step, cur_s, steps = False, None, steps + 1
@@ -257,7 +257,7 @@ def summarize(events: list[dict], returncode: int, timed_out: bool = False) -> d
                 else:
                     if _is_err_reason(ev.get("reason")):
                         note_err(_classify(ev["reason"]), "nested_error")
-                    elif ev.get("reason") != {"kind": "completed"}:
+                    elif not isinstance(ev.get('reason'), dict) or ev['reason'].get('kind') != 'completed':
                         flag("invalid_terminal")
                     in_turn, cur_t = False, None
             else:
@@ -279,17 +279,14 @@ def summarize(events: list[dict], returncode: int, timed_out: bool = False) -> d
             cid = ev.get("callId")
             if not in_turn:
                 flag("invalid_ordering")
-            elif cid is not None and (not _nstr(cid) or cid not in pending):
+            elif not _nstr(cid) or cid not in pending:
                 flag(
                     "invalid_tool_result"
                     if not _nstr(cid)
                     else ("duplicate_event" if cid in seen_calls else "invalid_ordering")
                 )
-            elif cid is None and tress >= tcalls:
-                flag("invalid_ordering")
             else:
-                if cid is not None:
-                    pending.remove(cid)
+                pending.remove(cid)
                 tress += 1
                 if (
                     ev.get("status") == "error"

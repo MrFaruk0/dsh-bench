@@ -1,0 +1,12 @@
+{
+  "execution_mode": "dsh-native",
+  "dsh_version": "0.4.0-rc.1",
+  "image": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "network": "bench-isolated",
+  "provider": "example-provider",
+  "model": "example-model",
+  "reasoning_effort": "high",
+  "preset": "headless",
+  "services": [],
+  "task_id": "know-mmlupro-10359"
+}

@@ -124,7 +124,7 @@ def t_sleep(sec, stop=None):
         time.sleep(min(2.0, max(0.0, end - time.monotonic())))
 
 
-def load_cfg(path):
+def load_cfg(path, *, execution_mode="api"):
     def unique(pairs):
         obj = {}
         for k, v in pairs:
@@ -140,6 +140,8 @@ def load_cfg(path):
         raise SystemExit(f"不能读取配置 {path}：{ex}") from ex
     if not isinstance(cfg, dict) or any(k in cfg for k in ("_experiment", "_docker_image", "_pending", "_plan")):
         raise SystemExit("配置必须是 JSON 对象，不得填写 runner 的内部运行字段")
+    if cfg.get("execution_mode", "api") != execution_mode:
+        raise SystemExit("Execution mode mismatch: use bench/native.py for dsh-native; no API fallback")
     cfg["_dir"] = os.path.dirname(os.path.abspath(path))
     return cfg
 
