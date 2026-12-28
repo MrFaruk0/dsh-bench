@@ -70,6 +70,9 @@ def test_local_projection(tmp_path):
                     assert server.requests == 1
                     result, _ = native.project(cfg, 0, rows + [dict(type='submission', answer='')])
                     assert result['status'] == 'ok' and result['metrics']['total_tokens'] == 12
+                    assert result['metrics']['ttft_s'] >= 0
+                    assert result['metrics']['model_s'] >= 0
+                    assert result['metrics']['tool_s'] == 0
         finally:
             server.shutdown()
             worker.join()

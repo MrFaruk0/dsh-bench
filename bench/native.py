@@ -126,7 +126,7 @@ def project(cfg, rc, events):
         value = counts[0][key]
         require(type(value) is int and 0 <= value < 2**53, 'Invalid event count')
         result['metrics'][key] = value
-    for field, key in [('modelMs', 'model_s'), ('toolMs', 'tool_s')]:
+    for field, key in [('modelMs', 'model_s'), ('toolMs', 'tool_s'), ('ttftMs', 'ttft_s')]:
         value = counts[0].get(field)
         if type(value) in (float, int) and 0 <= value < 2**53:
             result['metrics'][key] = value / 1000

@@ -28,18 +28,30 @@ exports.apply = (ctx, config) => {
   // Match the DSH sessionStats boundaries. Parallel tool durations add up;
   // they are not mutually exclusive portions of elapsed wall time.
   let retries = 0, compactions = 0, modelMs = 0, toolMs = 0, start = null
+  let firstStep = null, ttftMs = null
+  ctx.on('agent/assistant-stream', ({ frame }) => {
+    const delta = frame.chunk
+    if (!delta || firstStep === null || ttftMs !== null) return
+    if ((['text-delta', 'reasoning-delta'].includes(delta.type) && delta.text) ||
+        (delta.type === 'tool-call-delta' && delta.argumentsDelta)) {
+      ttftMs = performance.now() - firstStep
+    }
+  })
   const calls = new Map()
   ctx.on('session/event', (session, event) => {
     if (event.type === 'llm/retry-started') retries++
     if (event.type === 'compaction/start') compactions++
-    if (event.type === 'step/start') start = event.time
+    if (event.type === 'step/start') {
+      firstStep ??= performance.now()
+      start = event.time
+    }
     if (event.type === 'tool/call') calls.set(event.data.callId, event.time)
     if (event.type === 'tool/result') {
       const id = event.data.message.source.callId
       if (calls.has(id)) toolMs += Math.max(0, event.time - calls.get(id))
       calls.delete(id)
     }
-    if (event.type === 'turn/end') emit({ type: 'counts', retries, compactions,
+    if (event.type === 'turn/end') emit({ type: 'counts', retries, compactions, ttftMs,
       modelMs: start === null ? modelMs : null, toolMs: calls.size ? null : toolMs })
     if (session.header.origin || session.header.agentPreset) emit({ type: 'unexpected_session' })
     if (event.type === 'request/header') {
